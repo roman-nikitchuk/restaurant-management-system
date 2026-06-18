@@ -22,6 +22,8 @@ class Employee(Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(String(100), nullable=False)
+    login = Column(String(50), unique=True)
+    password = Column(String(255))
     role_id = Column(Integer, ForeignKey("roles.id"))
 
     role = relationship("Role", back_populates="employees")

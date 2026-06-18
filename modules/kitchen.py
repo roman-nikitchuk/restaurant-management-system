@@ -2,28 +2,6 @@ from database.connection import get_session
 from database.models import Order, OrderItem, MenuItem
 
 
-def get_pending_orders():
-    session = get_session()
-    try:
-        orders = session.query(Order).filter(
-            Order.status == "pending"
-        ).order_by(Order.created_at.asc()).all()
-        return orders
-    finally:
-        session.close()
-
-
-def get_in_progress_orders():
-    session = get_session()
-    try:
-        orders = session.query(Order).filter(
-            Order.status == "in_progress"
-        ).order_by(Order.created_at.asc()).all()
-        return orders
-    finally:
-        session.close()
-
-
 def get_all_active_orders():
     session = get_session()
     try:
