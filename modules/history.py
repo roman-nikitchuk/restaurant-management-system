@@ -51,29 +51,3 @@ def get_daily_summary():
         }
     finally:
         session.close()
-
-
-def get_revenue_by_period(date_from, date_to):
-    session = get_session()
-    try:
-        from sqlalchemy import cast, Date
-
-        bills = (
-            session.query(Bill)
-            .filter(
-                Bill.pay_status == "paid",
-                cast(Bill.created_at, Date) >= date_from,
-                cast(Bill.created_at, Date) <= date_to
-            )
-            .all()
-        )
-
-        total = sum(bill.total_amount for bill in bills)
-        return {
-            "total_orders": len(bills),
-            "total_revenue": total,
-            "date_from": date_from,
-            "date_to": date_to
-        }
-    finally:
-        session.close()

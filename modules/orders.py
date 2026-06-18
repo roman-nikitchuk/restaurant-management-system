@@ -73,17 +73,6 @@ def add_item_to_order(order_id, menu_item_id, quantity):
         session.close()
 
 
-def get_order_items(order_id):
-    session = get_session()
-    try:
-        items = session.query(OrderItem).filter(
-            OrderItem.order_id == order_id
-        ).all()
-        return items
-    finally:
-        session.close()
-
-
 def cancel_order(order_id):
     session = get_session()
     try:
@@ -108,12 +97,3 @@ def cancel_order(order_id):
         session.close()
 
 
-def get_active_orders():
-    session = get_session()
-    try:
-        orders = session.query(Order).filter(
-            Order.status.in_(["pending", "in_progress"])
-        ).all()
-        return orders
-    finally:
-        session.close()

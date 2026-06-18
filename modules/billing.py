@@ -1,5 +1,8 @@
+from decimal import Decimal, ROUND_HALF_UP
 from database.connection import get_session
 from database.models import Bill, Order, OrderItem, RestaurantTable
+
+VAT_RATE = Decimal("0.23")
 
 
 def calculate_total(order_id):
@@ -8,10 +11,29 @@ def calculate_total(order_id):
         items = session.query(OrderItem).filter(
             OrderItem.order_id == order_id
         ).all()
-        total = sum(item.unit_price * item.quantity for item in items)
-        return total
+        total = sum(
+            (Decimal(str(item.unit_price)) * item.quantity for item in items),
+            Decimal("0.00")
+        )
+        return total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     finally:
         session.close()
+
+
+def calculate_vat(total_net):
+    vat = Decimal(str(total_net)) * VAT_RATE
+    return vat.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def calculate_total_with_vat(order_id):
+    total_net = calculate_total(order_id)
+    vat = calculate_vat(total_net)
+    total_gross = total_net + vat
+    return {
+        "net": total_net,
+        "vat": vat,
+        "gross": total_gross
+    }
 
 
 def create_bill(order_id, pay_method):
@@ -29,11 +51,11 @@ def create_bill(order_id, pay_method):
             print("Błąd: zamówienie nie istnieje")
             return None
 
-        total = calculate_total(order_id)
+        totals = calculate_total_with_vat(order_id)
 
         bill = Bill(
             order_id=order_id,
-            total_amount=total,
+            total_amount=totals["gross"],
             pay_method=pay_method,
             pay_status="unpaid"
         )
@@ -90,5 +112,16 @@ def get_bill_by_order(order_id):
             Bill.order_id == order_id
         ).first()
         return bill
+    finally:
+        session.close()
+
+
+def get_orders_for_billing():
+    session = get_session()
+    try:
+        orders = session.query(Order).filter(
+            Order.status == "ready"
+        ).all()
+        return orders
     finally:
         session.close()
